@@ -1,0 +1,39 @@
+name: Deploy Firebase (Hosting + Functions)
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Si tenés frontend (Vite/React) en la raíz:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Build de Functions
+      - name: Install Functions deps
+        run: npm ci
+        working-directory: functions
+      - name: Build Functions
+        run: npm run build
+        working-directory: functions
+
+      # Build del frontend (ajustá si tu carpeta no es la raíz)
+      - name: Install web deps
+        run: npm ci
+      - name: Build web
+        run: npm run build
+
+      - name: Install Firebase CLI
+        run: npm i -g firebase-tools
+
+      - name: Deploy to Firebase
+        run: firebase deploy --only functions,hosting --project ${{ secrets.FIREBASE_PROJECT_ID }}
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
